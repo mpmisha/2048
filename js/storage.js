@@ -5,7 +5,7 @@ const KEYS = {
   sound: '2048.soundEnabled',
   haptics: '2048.hapticsEnabled',
   boardSize: '2048.boardSize', // 3 | 4
-  best: '2048.bestScore',
+  bestTile: '2048.bestTile',   // highest tile value ever reached (128, 256, ...)
 };
 
 const BOARD_SIZES = [3, 4];
@@ -42,12 +42,13 @@ const SettingsStore = {
     localStorage.setItem(KEYS.boardSize, String(n));
   },
 
-  get bestScore() {
-    const n = parseInt(localStorage.getItem(KEYS.best) || '0', 10);
+  // The record is the highest tile the player has ever built (not a point sum).
+  get bestTile() {
+    const n = parseInt(localStorage.getItem(KEYS.bestTile) || '0', 10);
     return Number.isFinite(n) && n > 0 ? n : 0;
   },
-  set bestScore(value) {
-    localStorage.setItem(KEYS.best, String(Math.max(0, value | 0)));
+  set bestTile(value) {
+    localStorage.setItem(KEYS.bestTile, String(Math.max(0, value | 0)));
   },
 };
 

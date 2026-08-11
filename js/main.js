@@ -47,7 +47,7 @@ let resetArmed = false;
 let resetTimer = null;
 
 function syncSettingsUi() {
-  settingsBest.textContent = `Best score: ${scene.visibleBestScore}`;
+  settingsBest.textContent = `Best tile: ${scene.visibleBestTile}`;
   for (const btn of boardSeg.querySelectorAll('button')) {
     btn.classList.toggle('active', Number(btn.dataset.size) === SettingsStore.boardSize);
   }
@@ -59,7 +59,7 @@ function syncSettingsUi() {
 function disarmReset() {
   resetArmed = false;
   if (resetTimer) { clearTimeout(resetTimer); resetTimer = null; }
-  resetBtn.textContent = 'Reset Best Score';
+  resetBtn.textContent = 'Reset Best Tile';
 }
 
 function openSettings() {
@@ -113,8 +113,8 @@ resetBtn.addEventListener('click', () => {
     return;
   }
   disarmReset();
-  scene.resetBestScore();
-  settingsBest.textContent = 'Best score: 0';
+  scene.resetBestTile();
+  settingsBest.textContent = 'Best tile: 0';
 });
 
 $('btn-close').addEventListener('click', () => {
@@ -163,11 +163,11 @@ function openWin() {
 const gameoverOverlay = $('gameover-overlay');
 const undoMoveBtn = $('btn-undo-move');
 
-function openGameOver({ score, bestScore, isNewBest, canUndo }) {
+function openGameOver({ tile, bestTile, isNewBest, canUndo }) {
   $('go-emoji').textContent = isNewBest ? '🎉' : '🧩';
   $('go-title').textContent = isNewBest ? 'New Best!' : "Board's full!";
-  $('go-score').textContent = String(score);
-  $('go-best').textContent = `👑 Best: ${bestScore}`;
+  $('go-score').textContent = String(tile);
+  $('go-best').textContent = `👑 Best: ${bestTile}`;
   undoMoveBtn.hidden = !canUndo;
   gameoverOverlay.hidden = false;
 }

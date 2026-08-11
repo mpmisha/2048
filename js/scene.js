@@ -318,14 +318,16 @@ class GameScene {
     const wasWin = this.anim && this.anim.justWon;
     this.anim = null;
 
-    // Persist best.
-    if (this.score > SettingsStore.bestScore) SettingsStore.bestScore = this.score;
+    // Persist the record: the highest tile ever reached (not the point sum).
+    const maxTile = this.currentMaxTile();
+    const prevBest = SettingsStore.bestTile;
+    if (maxTile > prevBest) SettingsStore.bestTile = maxTile;
     this.updateHud(false);
 
     // Soft win celebration — but keep playing.
     if (wasWin && this.dom.onPresentWin) {
       this.overlayOpen = true;
-      this.dom.onPresentWin({ score: this.score });
+      this.dom.onPresentWin({ tile: maxTile });
       return;
     }
 
@@ -342,14 +344,13 @@ class GameScene {
       this.stuck = true;
       this.sound.play('bonk');
       this.haptics.bonk();
-      const best = SettingsStore.bestScore;
-      const isNewBest = this.score >= best && this.score > 0;
+      const isNewBest = maxTile > prevBest && maxTile > 0;
       setTimeout(() => {
         if (this.dom.onPresentGameOver) {
           this.overlayOpen = true;
           this.dom.onPresentGameOver({
-            score: this.score,
-            bestScore: SettingsStore.bestScore,
+            tile: maxTile,
+            bestTile: SettingsStore.bestTile,
             isNewBest,
             canUndo: this.undoStack.length > 0,
           });
@@ -360,9 +361,22 @@ class GameScene {
 
   // ---- HUD / overlays ----
 
+  // The highest tile currently on the board.
+  currentMaxTile() {
+    let m = 0;
+    for (let r = 0; r < this.N; r++) {
+      for (let c = 0; c < this.N; c++) {
+        const t = this.grid[r][c];
+        if (t && t.value > m) m = t.value;
+      }
+    }
+    return m;
+  }
+
   updateHud(scored) {
-    if (this.dom.hudScore) this.dom.hudScore.textContent = String(this.score);
-    const best = Math.max(SettingsStore.bestScore, this.score);
+    const cur = this.currentMaxTile();
+    if (this.dom.hudScore) this.dom.hudScore.textContent = String(cur);
+    const best = Math.max(SettingsStore.bestTile, cur);
     if (this.dom.hudBest) this.dom.hudBest.textContent = String(best);
     if (scored && this.dom.hudScore) {
       this.dom.hudScore.classList.remove('pulse');
@@ -375,12 +389,12 @@ class GameScene {
     if (this.dom.undoButton) this.dom.undoButton.disabled = this.undoStack.length === 0;
   }
 
-  get visibleBestScore() {
-    return Math.max(SettingsStore.bestScore, this.score);
+  get visibleBestTile() {
+    return Math.max(SettingsStore.bestTile, this.currentMaxTile());
   }
 
-  resetBestScore() {
-    SettingsStore.bestScore = 0;
+  resetBestTile() {
+    SettingsStore.bestTile = 0;
     this.updateHud(false);
   }
 
