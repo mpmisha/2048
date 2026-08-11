@@ -1,8 +1,12 @@
 // Entry point: wires the DOM HUD/overlays/controls to the canvas GameScene.
 import { GameScene } from './scene.js';
 import { SettingsStore } from './storage.js';
+import { initI18n, setLang, getLang, t, dir, onChange } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
+
+// Resolve locale + set <html lang/dir> before first paint of dynamic strings.
+initI18n();
 
 const canvas = $('game');
 
@@ -40,6 +44,7 @@ $('gear').addEventListener('click', () => {
 const settingsOverlay = $('settings-overlay');
 const settingsBest = $('settings-best');
 const boardSeg = $('board-seg');
+const langSeg = $('lang-seg');
 const toggleSound = $('toggle-sound');
 const toggleHaptics = $('toggle-haptics');
 const resetBtn = $('btn-reset-best');
@@ -47,9 +52,12 @@ let resetArmed = false;
 let resetTimer = null;
 
 function syncSettingsUi() {
-  settingsBest.textContent = `Best tile: ${scene.visibleBestTile}`;
+  settingsBest.textContent = t('bestTile', { n: scene.visibleBestTile });
   for (const btn of boardSeg.querySelectorAll('button')) {
     btn.classList.toggle('active', Number(btn.dataset.size) === SettingsStore.boardSize);
+  }
+  for (const btn of langSeg.querySelectorAll('button')) {
+    btn.classList.toggle('active', btn.dataset.lang === getLang());
   }
   toggleSound.classList.toggle('on', SettingsStore.isSoundEnabled);
   toggleHaptics.classList.toggle('on', SettingsStore.areHapticsEnabled);
@@ -59,7 +67,7 @@ function syncSettingsUi() {
 function disarmReset() {
   resetArmed = false;
   if (resetTimer) { clearTimeout(resetTimer); resetTimer = null; }
-  resetBtn.textContent = 'Reset Best Tile';
+  resetBtn.textContent = t('resetBest');
 }
 
 function openSettings() {
@@ -86,6 +94,17 @@ boardSeg.addEventListener('click', (e) => {
   syncSettingsUi();
 });
 
+// Language switch — persists to the shared 'lang' key and re-applies live.
+langSeg.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  scene.sound.play('button');
+  if (btn.dataset.lang !== getLang()) {
+    setLang(btn.dataset.lang, { persist: true });
+  }
+  syncSettingsUi();
+});
+
 toggleSound.addEventListener('click', () => {
   SettingsStore.isSoundEnabled = !SettingsStore.isSoundEnabled;
   toggleSound.classList.toggle('on', SettingsStore.isSoundEnabled);
@@ -108,13 +127,13 @@ resetBtn.addEventListener('click', () => {
   scene.sound.play('button');
   if (!resetArmed) {
     resetArmed = true;
-    resetBtn.textContent = 'Tap again to confirm';
+    resetBtn.textContent = t('resetConfirm');
     resetTimer = setTimeout(disarmReset, 3000);
     return;
   }
   disarmReset();
   scene.resetBestTile();
-  settingsBest.textContent = 'Best tile: 0';
+  settingsBest.textContent = t('bestTile', { n: 0 });
 });
 
 $('btn-close').addEventListener('click', () => {
@@ -162,12 +181,16 @@ function openWin() {
 // ---- Round-over overlay ----
 const gameoverOverlay = $('gameover-overlay');
 const undoMoveBtn = $('btn-undo-move');
+let lastGameOver = null;
 
-function openGameOver({ tile, bestTile, isNewBest, canUndo }) {
+function openGameOver(data) {
+  lastGameOver = data;
+  const { tile, bestTile, isNewBest, canUndo } = data;
   $('go-emoji').textContent = isNewBest ? '🎉' : '🧩';
-  $('go-title').textContent = isNewBest ? 'New Best!' : "Board's full!";
+  $('go-title').textContent = isNewBest ? t('newBest') : t('boardFull');
   $('go-score').textContent = String(tile);
-  $('go-best').textContent = `👑 Best: ${bestTile}`;
+  $('go-best').textContent = t('bestBadge', { n: bestTile });
+  undoMoveBtn.textContent = `↺ ${t('undoLastMove')}`;
   undoMoveBtn.hidden = !canUndo;
   gameoverOverlay.hidden = false;
 }
@@ -175,6 +198,7 @@ function openGameOver({ tile, bestTile, isNewBest, canUndo }) {
 undoMoveBtn.addEventListener('click', () => {
   scene.sound.play('button');
   gameoverOverlay.hidden = true;
+  lastGameOver = null;
   scene.dismissOverlay();
   scene.undo();
 });
@@ -182,9 +206,35 @@ undoMoveBtn.addEventListener('click', () => {
 $('btn-play-again').addEventListener('click', () => {
   scene.sound.play('button');
   gameoverOverlay.hidden = true;
+  lastGameOver = null;
   scene.dismissOverlay();
   scene.startNewGame();
 });
+
+// ---- Apply locale to all DOM chrome (called on init + every language change) ----
+const backHubArrowLtr = '←';
+const backHubArrowRtl = '→';
+
+function applyLocale() {
+  // Static text nodes.
+  for (const el of document.querySelectorAll('[data-i18n]')) {
+    el.textContent = t(el.dataset.i18n);
+  }
+  // aria-labels.
+  for (const el of document.querySelectorAll('[data-i18n-aria]')) {
+    el.setAttribute('aria-label', t(el.dataset.i18nAria));
+  }
+  // Back-to-Games button: label + a direction-appropriate arrow.
+  const arrow = dir() === 'rtl' ? backHubArrowRtl : backHubArrowLtr;
+  backHubBtn.textContent = `${arrow} ${t('backToGames')}`;
+  // Re-render any dynamic/open UI in the new language.
+  if (!settingsOverlay.hidden) syncSettingsUi();
+  if (!gameoverOverlay.hidden && lastGameOver) openGameOver(lastGameOver);
+}
+
+// Apply now, and re-apply whenever the locale changes (hub message or in-game).
+applyLocale();
+onChange(applyLocale);
 
 // ---- Service worker (offline support + reliable auto-update) ----
 // The SW caches the whole shell, so without an update path an old build can

@@ -191,7 +191,7 @@ html, body {
   height: 26px;
   border-radius: 50%;
   background: #fff;
-  transition: left 0.15s ease;
+  transition: left 0.15s ease, right 0.15s ease;
 }
 .toggle.on .knob { left: 27px; }
 
@@ -267,3 +267,21 @@ html, body {
 #undo .undo-arrow { font-size: 22px; }
 #undo:active { transform: scale(0.96); background: rgba(255, 255, 255, 0.24); }
 #undo:disabled { opacity: 0.4; }
+
+/* ---- i18n: Hebrew (RTL) ---- */
+
+/* Baloo 2 has no Hebrew glyphs; use Rubik (rounded, Hebrew-capable) for
+   Hebrew. Tile digits are canvas-drawn in Baloo 2 (numerals) and are
+   unaffected. */
+[lang="he"] {
+  font-family: "Rubik", "Baloo 2", system-ui, -apple-system, sans-serif;
+}
+
+/* Mirror the HUD chrome and controls under RTL. The canvas board itself is
+   orientation-neutral and is never mirrored (gameplay directions unchanged). */
+[dir="rtl"] .best-badge { left: auto; right: 20px; }
+[dir="rtl"] .gear { right: auto; left: 16px; }
+
+/* Toggle knob travels from the right under RTL. */
+[dir="rtl"] .toggle .knob { left: auto; right: 3px; }
+[dir="rtl"] .toggle.on .knob { left: auto; right: 27px; }

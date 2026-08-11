@@ -14,7 +14,8 @@
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Baloo 2 = English (Latin). Rubik carries Hebrew glyphs for RTL. -->
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Rubik:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -28,26 +29,26 @@
       <span class="best-value" id="hud-best">0</span>
     </div>
     <div class="score" id="hud-score">0</div>
-    <button class="gear" id="gear" aria-label="Settings">⚙︎</button>
+    <button class="gear" id="gear" aria-label="Settings" data-i18n-aria="settings">⚙︎</button>
   </header>
 
   <!-- Undo control (swipe up/down/left/right to play) -->
   <div id="controls">
-    <button id="undo" aria-label="Undo last move">
+    <button id="undo" aria-label="Undo last move" data-i18n-aria="undoLastMove">
       <span class="undo-arrow">↺</span>
-      <span class="undo-label">Undo</span>
+      <span class="undo-label" data-i18n="undo">Undo</span>
     </button>
   </div>
 
   <!-- Settings overlay -->
   <div class="overlay" id="settings-overlay" hidden>
     <div class="scrim" data-dismiss="settings"></div>
-    <div class="panel" role="dialog" aria-label="Settings">
-      <h2>Settings</h2>
+    <div class="panel" role="dialog" aria-label="Settings" data-i18n-aria="settings">
+      <h2 data-i18n="settings">Settings</h2>
       <p class="panel-best" id="settings-best">Best tile: 0</p>
 
       <div class="row">
-        <span class="row-label">Board</span>
+        <span class="row-label" data-i18n="board">Board</span>
         <div class="segmented" id="board-seg">
           <button data-size="3">3 × 3</button>
           <button data-size="4">4 × 4</button>
@@ -55,44 +56,52 @@
       </div>
 
       <div class="row">
-        <span class="row-label">Sound</span>
+        <span class="row-label" data-i18n="language">Language</span>
+        <div class="segmented" id="lang-seg">
+          <button data-lang="en">English</button>
+          <button data-lang="he">עברית</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <span class="row-label" data-i18n="sound">Sound</span>
         <button class="toggle" id="toggle-sound" role="switch"><span class="knob"></span></button>
       </div>
 
       <div class="row">
-        <span class="row-label">Vibration</span>
+        <span class="row-label" data-i18n="vibration">Vibration</span>
         <button class="toggle" id="toggle-haptics" role="switch"><span class="knob"></span></button>
       </div>
 
-      <button class="btn primary" id="btn-new-game">New Game</button>
+      <button class="btn primary" id="btn-new-game" data-i18n="newGame">New Game</button>
       <button class="btn danger" id="btn-reset-best">Reset Best Tile</button>
       <a class="btn secondary" id="btn-back-hub" hidden>← Back to Games</a>
-      <button class="btn secondary" id="btn-close">Close</button>
+      <button class="btn secondary" id="btn-close" data-i18n="close">Close</button>
     </div>
   </div>
 
   <!-- Soft win overlay (keep playing) -->
   <div class="overlay" id="win-overlay" hidden>
     <div class="scrim"></div>
-    <div class="panel" role="dialog" aria-label="You made 2048">
+    <div class="panel" role="dialog" aria-label="You made 2048" data-i18n-aria="youMade2048">
       <div class="go-emoji">🎉</div>
-      <h2>You made 2048!</h2>
-      <p class="go-caption">Nice work — keep going for more!</p>
-      <button class="btn primary" id="btn-keep-going">Keep Going</button>
+      <h2 data-i18n="youMade2048">You made 2048!</h2>
+      <p class="go-caption" data-i18n="winCaption">Nice work — keep going for more!</p>
+      <button class="btn primary" id="btn-keep-going" data-i18n="keepGoing">Keep Going</button>
     </div>
   </div>
 
   <!-- Soft round-over overlay -->
   <div class="overlay" id="gameover-overlay" hidden>
     <div class="scrim"></div>
-    <div class="panel gameover" role="dialog" aria-label="Board full">
+    <div class="panel gameover" role="dialog" aria-label="Board full" data-i18n-aria="boardFull">
       <div class="go-emoji" id="go-emoji">🧩</div>
       <h2 id="go-title">Board's full!</h2>
-      <p class="go-caption">Your best block</p>
+      <p class="go-caption" data-i18n="gameoverCaption">Your best block</p>
       <div class="go-score" id="go-score">0</div>
       <p class="go-best" id="go-best">👑 Best: 0</p>
       <button class="btn secondary" id="btn-undo-move" hidden>↺ Undo Last Move</button>
-      <button class="btn primary" id="btn-play-again">Play Again</button>
+      <button class="btn primary" id="btn-play-again" data-i18n="playAgain">Play Again</button>
     </div>
   </div>
 
