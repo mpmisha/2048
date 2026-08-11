@@ -24,20 +24,6 @@ if (new URLSearchParams(location.search).has('debug')) {
   window.__scene = scene;
 }
 
-// ---- D-pad ----
-const dpad = $('dpad');
-dpad.addEventListener('touchstart', (e) => {
-  const btn = e.target.closest('.dbtn');
-  if (!btn) return;
-  e.preventDefault();
-  scene.press(btn.dataset.dir);
-}, { passive: false });
-dpad.addEventListener('click', (e) => {
-  const btn = e.target.closest('.dbtn');
-  if (!btn) return;
-  scene.press(btn.dataset.dir);
-});
-
 // ---- Undo ----
 $('undo').addEventListener('click', () => {
   scene.undo();

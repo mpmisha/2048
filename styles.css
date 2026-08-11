@@ -237,16 +237,15 @@ html, body {
   height: 52px;
 }
 
-/* Bottom controls: Undo above a big, forgiving D-pad. */
+/* Bottom control: Undo button (play by swiping the board). */
 #controls {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(env(safe-area-inset-bottom) + 18px);
+  bottom: calc(env(safe-area-inset-bottom) + 26px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
   z-index: 5;
 }
 
@@ -260,7 +259,7 @@ html, body {
   font: inherit;
   font-weight: 700;
   font-size: 18px;
-  padding: 10px 22px;
+  padding: 12px 30px;
   border-radius: 16px;
   cursor: pointer;
   touch-action: manipulation;
@@ -268,31 +267,3 @@ html, body {
 #undo .undo-arrow { font-size: 22px; }
 #undo:active { transform: scale(0.96); background: rgba(255, 255, 255, 0.24); }
 #undo:disabled { opacity: 0.4; }
-
-#dpad {
-  width: 200px;
-  height: 200px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-  gap: 8px;
-}
-.dbtn {
-  border: 1px solid var(--panel-stroke);
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-  font-size: 30px;
-  border-radius: 20px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  touch-action: none;
-  user-select: none;
-}
-.dbtn:active { transform: scale(0.94); background: rgba(255, 255, 255, 0.22); }
-.dbtn.up    { grid-column: 2; grid-row: 1; }
-.dbtn.left  { grid-column: 1; grid-row: 2; }
-.dbtn.right { grid-column: 3; grid-row: 2; }
-.dbtn.down  { grid-column: 2; grid-row: 3; }

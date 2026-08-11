@@ -143,12 +143,6 @@ class GameScene {
     });
   }
 
-  // Public: called by D-pad buttons.
-  press(name) {
-    this.sound.unlock();
-    if (DIRS[name]) this.queueMove(name);
-  }
-
   queueMove(dir) {
     if (this.overlayOpen || this.stuck) return;
     if (this.anim) {
@@ -413,9 +407,9 @@ class GameScene {
     this.viewH = h;
 
     const N = this.N || this.size;
-    // Board centered, leaving room for HUD (top) and D-pad + undo (bottom).
+    // Board centered, leaving room for HUD (top) and the Undo button (bottom).
     const topInset = 100;
-    const bottomInset = 246;
+    const bottomInset = 108;
     const avail = Math.min(w - 28, h - topInset - bottomInset);
     this.boardSide = Math.max(200, avail);
     this.pad = this.boardSide * 0.03;

@@ -1,6 +1,6 @@
 // Offline-first service worker. Caches the whole app shell so 2048 runs with
 // no network at all once installed to the home screen.
-const CACHE = '2048-v1';
+const CACHE = '2048-v2';
 
 const ASSETS = [
   './',
