@@ -1,0 +1,17 @@
+{
+  "name": "2048",
+  "short_name": "2048",
+  "description": "A calm, kid-friendly 2048. Slide tiles, merge matching numbers. Undo anytime, no timers, no scary game-over. No ads, no accounts, works offline.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#20264f",
+  "theme_color": "#20264f",
+  "icons": [
+    { "src": "icons/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
