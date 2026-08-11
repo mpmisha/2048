@@ -407,15 +407,25 @@ class GameScene {
     this.viewH = h;
 
     const N = this.N || this.size;
-    // Board centered, leaving room for HUD (top) and the Undo button (bottom).
-    const topInset = 100;
-    const bottomInset = 108;
+
+    // Read the device safe-area insets from the #safe-probe element so the
+    // board never collides with the notch/Dynamic Island or the home
+    // indicator. Inside the hub iframe these are ~0 (the hub owns the chrome).
+    const { safeTop, safeBottom } = readSafeInsets();
+
+    // Reserve space that matches the CSS: HUD sits at (safeTop + 14) and is
+    // 52px tall; the Undo button sits at (safeBottom + 26) and is ~54px tall.
+    // Add a comfortable gap on each side so the board is clearly separated.
+    const topInset = safeTop + 14 + 52 + 22;      // safe + HUD offset + HUD + gap
+    const bottomInset = safeBottom + 26 + 54 + 22; // safe + Undo offset + Undo + gap
+
     const avail = Math.min(w - 28, h - topInset - bottomInset);
-    this.boardSide = Math.max(200, avail);
+    this.boardSide = Math.max(160, avail);
     this.pad = this.boardSide * 0.03;
     this.cell = (this.boardSide - this.pad * (N + 1)) / N;
     this.boardX = (w - this.boardSide) / 2;
-    this.boardY = topInset + ((h - topInset - bottomInset) - this.boardSide) / 2;
+    // Center the board within the free band between HUD and Undo.
+    this.boardY = topInset + Math.max(0, (h - topInset - bottomInset - this.boardSide) / 2);
   }
 
   cellXY(r, c) {
@@ -531,6 +541,18 @@ function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function easeOutBack(t) {
   const c1 = 1.70158, c3 = c1 + 1;
   return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+}
+
+// Reads env(safe-area-inset-*) via the #safe-probe element's padding.
+function readSafeInsets() {
+  const probe = document.getElementById('safe-probe');
+  let safeTop = 0, safeBottom = 0;
+  if (probe) {
+    const cs = getComputedStyle(probe);
+    safeTop = parseFloat(cs.paddingTop) || 0;
+    safeBottom = parseFloat(cs.paddingBottom) || 0;
+  }
+  return { safeTop, safeBottom };
 }
 
 function pointFrom(e) {

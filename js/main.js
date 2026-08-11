@@ -186,9 +186,42 @@ $('btn-play-again').addEventListener('click', () => {
   scene.startNewGame();
 });
 
-// ---- Service worker (offline support) ----
+// ---- Service worker (offline support + reliable auto-update) ----
+// The SW caches the whole shell, so without an update path an old build can
+// keep running. We check for updates, promote a freshly-installed worker to
+// active, and reload once it takes control so users always get the new build.
 if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    // Skip the very first install (no prior controller) — nothing to refresh.
+    if (!hadController || refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
+
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+    navigator.serviceWorker.register('./service-worker.js').then((reg) => {
+      reg.update().catch(() => {});
+
+      const promote = (worker) => {
+        if (!worker) return;
+        worker.addEventListener('statechange', () => {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+            worker.postMessage({ type: 'SKIP_WAITING' });
+          }
+        });
+      };
+      // A worker already waiting from a previous check.
+      if (reg.waiting && navigator.serviceWorker.controller) {
+        reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+      }
+      reg.addEventListener('updatefound', () => promote(reg.installing));
+
+      // Re-check for updates when the app returns to the foreground.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update().catch(() => {});
+      });
+    }).catch(() => {});
   });
 }
