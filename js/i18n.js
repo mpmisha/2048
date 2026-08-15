@@ -84,7 +84,7 @@ function detect() {
     const p = String(l).toLowerCase();
     if (p.startsWith('he') || p.startsWith('iw')) return 'he';
   }
-  return 'en';
+  return 'he';
 }
 
 function resolveInitial() {
