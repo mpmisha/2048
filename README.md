@@ -6,6 +6,14 @@ a candy rainbow — no timers, no scary game-over, and **Undo** whenever you wan
 
 **Play:** https://mpmisha.github.io/2048/
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/gameplay.png" width="30%" alt="A 2048 board with merged 128, 64 and 32 candy tiles">
+  <img src="docs/screenshots/bigtiles.png" width="30%" alt="A 2048 board with high-value 512, 256 and 128 tiles">
+  <img src="docs/screenshots/settings.png" width="30%" alt="2048 settings panel">
+</p>
+
 ## How to play
 - **Swipe** up / down / left / right (or tap the big on-screen **arrow buttons**) to
   slide every tile that way until it hits a wall or another tile.
