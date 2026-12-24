@@ -3,12 +3,12 @@
 //
 // Update strategy:
 //  - Bump CACHE on every release. On install we precache the new shell and
-//    skipWaiting(); on activate we delete ALL old caches and claim clients.
+//    skipWaiting(); on activate we delete this game’s old caches and claim clients.
 //  - Navigations are network-first (so a fresh index.html is fetched when
 //    online, falling back to cache offline). Other same-origin assets are
 //    cache-first against the versioned cache. The paired registration in
 //    main.js reloads the page on controllerchange so users get the new build.
-const CACHE = '2048-v9';
+const CACHE = '2048-v10';
 
 const ASSETS = [
   './',
@@ -27,7 +27,15 @@ const ASSETS = [
   './icons/icon-180.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './shelf.css',
+  './js/art.js',
+  './js/shelf.js',
+  './icons/icon-1024.png',
 ];
+
+function matchCached(request) {
+  return caches.open(CACHE).then((cache) => cache.match(request));
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -38,7 +46,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))),
+      Promise.all(keys.filter((k) => /^2048-v\d+$/.test(k) && k !== CACHE).map((k) => caches.delete(k))),
     ).then(() => self.clients.claim()),
   );
 });
@@ -58,11 +66,12 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).then((resp) => {
+        if (!resp.ok && resp.type !== 'opaque') return resp;
         const copy = resp.clone();
         caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
         return resp;
       }).catch(() =>
-        caches.match(request).then((cached) => cached || caches.match('./index.html')),
+        matchCached(request).then((cached) => cached || matchCached('./index.html')),
       ),
     );
     return;
@@ -71,7 +80,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin === location.origin) {
     // Cache-first for same-origin assets (served from the versioned cache).
     event.respondWith(
-      caches.match(request).then((cached) => cached || fetch(request).then((resp) => {
+      matchCached(request).then((cached) => cached || fetch(request).then((resp) => {
+        if (!resp.ok && resp.type !== 'opaque') return resp;
         const copy = resp.clone();
         caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
         return resp;
@@ -82,8 +92,9 @@ self.addEventListener('fetch', (event) => {
 
   // Cross-origin (Google Fonts): stale-while-revalidate.
   event.respondWith(
-    caches.match(request).then((cached) => {
+    matchCached(request).then((cached) => {
       const network = fetch(request).then((resp) => {
+        if (!resp.ok && resp.type !== 'opaque') return resp;
         const copy = resp.clone();
         caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
         return resp;

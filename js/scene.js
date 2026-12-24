@@ -4,9 +4,9 @@
 // no scary game-over.
 import { SettingsStore } from './storage.js';
 import { SoundPlayer, Haptics } from './audio.js';
-import { SkinCatalog } from './skins.js';
-import { css, rgb } from './color.js';
-import { drawCandyTile, drawEmptyCell, roundRectPath } from './render.js';
+import { drawTile, drawEmptyCell } from './render.js';
+import { shelf } from './shelf.js';
+import { reduced } from './art.js';
 
 const DIRS = {
   up: { dr: -1, dc: 0 },
@@ -24,15 +24,6 @@ const SLIDE_MS = 110;
 const POP_MS = 130;
 
 let TILE_SEQ = 1;
-
-// Map a tile value to an on-brand Candy palette color. Each doubling steps to
-// the next candy color so the board becomes a rewarding rainbow as it climbs.
-function tileColor(value) {
-  const colors = SkinCatalog.blockPalette.colors; // Candy: 8 colors
-  // 2 -> index 0, 4 -> 1, 8 -> 2, ...
-  const step = Math.max(0, Math.round(Math.log2(value)) - 1);
-  return colors[step % colors.length];
-}
 
 class GameScene {
   constructor(canvas, dom) {
@@ -128,11 +119,15 @@ class GameScene {
       }
       fired = true; // one move per swipe gesture
     };
-    const onEnd = () => { tracking = false; };
+    const onEnd = () => { tracking = false; this.haptics.finishTouch(); };
 
     this.canvas.addEventListener('touchstart', onStart, { passive: true });
     this.canvas.addEventListener('touchmove', onMove, { passive: true });
     this.canvas.addEventListener('touchend', onEnd, { passive: true });
+    this.canvas.addEventListener('touchcancel', () => {
+      tracking = false;
+      this.haptics.pending = null;
+    }, { passive: true });
     this.canvas.addEventListener('mousedown', onStart);
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onEnd);
@@ -432,6 +427,8 @@ class GameScene {
     // Add a comfortable gap on each side so the board is clearly separated.
     const topInset = safeTop + 14 + 52 + 22;      // safe + HUD offset + HUD + gap
     const bottomInset = safeBottom + 26 + 54 + 22; // safe + Undo offset + Undo + gap
+    this.shelfTop=topInset-13;
+    this.shelfBottom=h-bottomInset+15;
 
     const avail = Math.min(w - 28, h - topInset - bottomInset);
     this.boardSide = Math.max(160, avail);
@@ -450,7 +447,7 @@ class GameScene {
 
   tickFrame(now) {
     this.lastFrame = now;
-    if (this.anim && now - this.anim.start >= SLIDE_MS + POP_MS) {
+    if (this.anim && (reduced.matches || now - this.anim.start >= SLIDE_MS + POP_MS)) {
       this.onAnimComplete();
     }
     this.render(now);
@@ -463,12 +460,7 @@ class GameScene {
     ctx.scale(this.dpr, this.dpr);
     ctx.clearRect(0, 0, this.viewW, this.viewH);
 
-    // Twilight background gradient.
-    const grad = ctx.createLinearGradient(0, 0, 0, this.viewH);
-    grad.addColorStop(0, 'rgb(92,120,219)');
-    grad.addColorStop(1, 'rgb(56,66,153)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, this.viewW, this.viewH);
+    shelf(this,this.shelfTop,this.shelfBottom,this.boardSide);
 
     this.drawBoard(ctx);
     this.drawTiles(ctx, now);
@@ -477,15 +469,10 @@ class GameScene {
   }
 
   drawBoard(ctx) {
-    const surf = SkinCatalog.surfacePalette;
-    ctx.fillStyle = css({ ...surf.boardBackground, a: 0.92 });
-    roundRectPath(ctx, this.boardX, this.boardY, this.boardSide, this.boardSide, this.boardSide * 0.06);
-    ctx.fill();
-
     for (let r = 0; r < this.N; r++) {
       for (let c = 0; c < this.N; c++) {
         const { x, y } = this.cellXY(r, c);
-        drawEmptyCell(ctx, x, y, this.cell, surf.emptyCell);
+        drawEmptyCell(ctx, x, y, this.cell);
       }
     }
   }
@@ -499,25 +486,25 @@ class GameScene {
           const t = this.grid[r][c];
           if (!t) continue;
           const { x, y } = this.cellXY(r, c);
-          drawCandyTile(ctx, x, y, this.cell, tileColor(t.value), t.value);
+          drawTile(ctx, x, y, this.cell, t.value);
         }
       }
       return;
     }
 
-    const t = now - a.start;
+    const t = Math.max(0,now - a.start);
     const slideT = Math.min(1, t / SLIDE_MS);
     const ease = easeOutCubic(slideT);
     const spawnT = Math.max(0, Math.min(1, (t - SLIDE_MS) / POP_MS));
     const popT = Math.max(0, Math.min(1, (t - SLIDE_MS) / POP_MS));
 
     // Sliding ghosts (merged-away tiles slide under the survivor, then vanish).
-    for (const g of a.ghosts) {
+    if (slideT<1) for (const g of a.ghosts) {
       const from = this.cellXY(g.fromR, g.fromC);
       const to = this.cellXY(g.toR, g.toC);
       const x = from.x + (to.x - from.x) * ease;
       const y = from.y + (to.y - from.y) * ease;
-      drawCandyTile(ctx, x, y, this.cell, tileColor(g.value), g.value);
+      drawTile(ctx, x, y, this.cell, g.value);
     }
 
     // Sliding survivors.
@@ -531,12 +518,12 @@ class GameScene {
       const to = this.cellXY(s.toR, s.toC);
       const x = from.x + (to.x - from.x) * ease;
       const y = from.y + (to.y - from.y) * ease;
-      // Merge pop: after sliding lands, briefly scale up the merged tile.
-      let scale = 1;
-      if (popCells.has(key) && slideT >= 1) {
-        scale = 1 + 0.16 * Math.sin(popT * Math.PI);
-      }
-      drawCandyTile(ctx, x, y, this.cell, tileColor(s.tile.value), s.tile.value, { scale });
+      // Hold the old label until contact, then compress and release the new face.
+      const merging=popCells.has(key);
+      const value=merging && slideT<1 ? s.tile.value/2 : s.tile.value;
+      const scale=merging ? 1+.055*Math.sin(popT*Math.PI) : 1;
+      const squash=merging ? .11*Math.sin(popT*Math.PI*2)*(1-popT) : 0;
+      drawTile(ctx,x,y,this.cell,value,scale,squash);
     }
 
     // New tile pop-in (after the slide completes).
@@ -544,8 +531,8 @@ class GameScene {
       const t2 = this.grid[a.spawn.r][a.spawn.c];
       if (t2) {
         const { x, y } = this.cellXY(a.spawn.r, a.spawn.c);
-        const scale = 0.2 + 0.8 * easeOutBack(spawnT);
-        drawCandyTile(ctx, x, y, this.cell, tileColor(t2.value), t2.value, { scale });
+        const scale = 0.62 + 0.38 * easeOutBack(spawnT);
+        drawTile(ctx, x, y, this.cell, t2.value,scale);
       }
     }
   }

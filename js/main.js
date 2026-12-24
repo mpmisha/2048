@@ -160,7 +160,7 @@ backHubBtn.addEventListener('click', (e) => {
     try {
       window.parent.postMessage({ type: 'playground:back' }, new URL(HUB_URL).origin);
     } catch {
-      window.parent.postMessage({ type: 'playground:back' }, '*');
+      // No fallback broadcast if the supplied hub origin is invalid.
     }
   }
 });

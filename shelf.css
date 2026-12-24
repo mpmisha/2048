@@ -1,0 +1,48 @@
+:root, :root[dir], :root[lang] {
+  font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+  --ink:#60341c;
+  --gold:#925012;
+  --primary:#197555;
+  --secondary:#885334;
+  --danger:#b64442;
+  --toggle-off:#c3a484;
+}
+html,body { background:#f9cd92; color:var(--ink); }
+#hud { max-width:740px; margin-inline:auto; font-variant-numeric:tabular-nums; }
+#hud :is(.score,.level) {
+  color:var(--ink); font-weight:900; text-shadow:0 2px #fff6d493;
+  font-size:clamp(24px,9vw,42px);
+}
+#hud .level { font-size:clamp(19px,6vw,27px); }
+#hud :is(.gear,.best-badge,.moves), #controls #undo {
+  display:flex; align-items:center; justify-content:center;
+  background:#fff2d2; color:var(--ink); border:2px solid var(--ink);
+  box-shadow:0 3px #66371755,inset 0 2px #fff9e5; border-radius:28px;
+  font-weight:900;
+}
+#hud :is(.moves,.best-badge) {
+  height:40px; padding:0 9px; gap:4px; font-size:clamp(12px,3.6vw,16px);
+  left:auto; right:auto; inset-inline-start:3%;
+}
+#hud .gear { width:44px;height:44px;left:auto;right:auto;inset-inline-end:3%; }
+#controls #undo:disabled { opacity:.68; }
+.scrim { background:#122724a8; }
+.panel {
+  background:linear-gradient(#fff7df,#ffe9bd); color:var(--ink);
+  border:3px solid var(--ink); box-shadow:0 5px #bf763a,0 12px 36px #25120166;
+  max-height:calc(100dvh - 30px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y:auto; touch-action:pan-y; overscroll-behavior:contain;
+}
+.panel :is(.panel-sub,.win-caption,.go-caption,.segmented button:not(.active),.pic-upload) { color:var(--ink); }
+.row { border-color:#65361625; }
+.segmented,.pic-upload { background:#e7c293; }
+.panel .btn { box-shadow:0 3px #542d1b; font-weight:800; }
+.panel .btn.secondary { background:#fffaea; color:var(--ink);border:1px solid var(--ink); }
+@media(max-height:680px) {
+  .panel { padding:14px; }
+  .row { padding:6px 0; }
+  .btn { margin-top:8px; padding:10px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation:none!important; transition:none!important; }
+}

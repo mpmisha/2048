@@ -16,7 +16,7 @@ const CUES = {
   bonk: { notes: [[330, 0.12], [246.94, 0.2]], volume: 0.32 },
   // 2048 cues: a soft "slide" tick and a happy two-note "merge" pop.
   slide: { notes: [[440, 0.045]], volume: 0.16 },
-  merge: { notes: [[587.33, 0.06], [880, 0.09]], volume: 0.4 },
+  merge: { notes: [[392, 0.084], [659.25, 0.088]], volume: 0.29 },
   gameOver: { notes: [[587.33, 0.14], [493.88, 0.14], [392.0, 0.26]], volume: 0.5 },
   levelUp: {
     notes: [[523.25, 0.09], [659.25, 0.09], [783.99, 0.09], [1046.5, 0.1], [1318.51, 0.24]],
@@ -112,7 +112,17 @@ class Haptics {
   }
   vibrate(pattern) {
     if (!this.settings.areHapticsEnabled) return;
+    // Chrome grants activation at the end of the first touch, not mid-swipe.
+    if (navigator.userActivation?.hasBeenActive === false) {
+      this.pending = pattern;
+      return;
+    }
     if (navigator.vibrate) navigator.vibrate(pattern);
+  }
+  finishTouch() {
+    const pattern = this.pending;
+    this.pending = null;
+    if (pattern && navigator.userActivation?.hasBeenActive) this.vibrate(pattern);
   }
   pickUp() { this.vibrate(8); }
   place() { this.vibrate(12); }
